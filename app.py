@@ -81,6 +81,15 @@ def load_model():
 model = load_model()
 
 
+# ---------------- CORRECT CLASS NAMES ----------------
+
+class_names = {
+    0: "Helmet",
+    1: "No Helmet",
+    2: "License Plate"
+}
+
+
 # ---------------- COUNT OBJECTS ----------------
 
 def count_objects(result):
@@ -94,7 +103,10 @@ def count_objects(result):
     for box in result.boxes:
 
         class_id = int(box.cls.item())
-        name = str(model.names[class_id]).lower().strip()
+        name = str(class_names.get(
+            class_id,
+            model.names[class_id]
+        )).lower().strip()
 
         if "helmet" in name and "no" not in name:
             counts["Helmet"] += 1
@@ -119,6 +131,55 @@ def show_counts(counts):
     col1.metric("🪖 Helmet", counts["Helmet"])
     col2.metric("⚠️ No Helmet", counts["No Helmet"])
     col3.metric("🔢 License Plate", counts["License Plate"])
+
+
+# ---------------- DRAW CORRECT LABELS ----------------
+
+def draw_detections(result):
+
+    image = result.orig_img.copy()
+
+    for box in result.boxes:
+
+        class_id = int(box.cls.item())
+
+        label = class_names.get(
+            class_id,
+            str(model.names[class_id])
+        )
+
+        confidence = float(box.conf.item())
+
+        x1, y1, x2, y2 = map(
+            int,
+            box.xyxy[0].tolist()
+        )
+
+        cv2.rectangle(
+            image,
+            (x1, y1),
+            (x2, y2),
+            (255, 140, 0),
+            2
+        )
+
+        text = f"{label} {confidence:.2f}"
+
+        cv2.putText(
+            image,
+            text,
+            (x1, max(y1 - 8, 15)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.45,
+            (255, 140, 0),
+            1,
+            cv2.LINE_AA
+        )
+
+    return cv2.cvtColor(
+        image,
+        cv2.COLOR_BGR2RGB
+    )
 
 
 # ---------------- HEADER ----------------
@@ -172,20 +233,9 @@ if choice == "🖼️ Image":
                 )[0]
 
                 counts = count_objects(result)
-
-                annotated = result.plot(
-                    font_size=0.4,
-                    line_width=2
-                )
-
-                annotated = cv2.cvtColor(
-                    annotated,
-                    cv2.COLOR_BGR2RGB
-                )
+                annotated = draw_detections(result)
 
             st.success("✅ Detection Completed!")
-
-            # SIDE BY SIDE IMAGES
 
             st.markdown("### 🎯 Detection Output")
 
@@ -205,11 +255,7 @@ if choice == "🖼️ Image":
                     use_container_width=True
                 )
 
-            # COUNTS
-
             show_counts(counts)
-
-            # DOWNLOAD
 
             output = io.BytesIO()
 
@@ -331,9 +377,11 @@ else:
                     for name in counts:
                         counts[name] += frame_counts[name]
 
-                    annotated_frame = result.plot(
-                        font_size=0.4,
-                        line_width=2
+                    annotated_frame = draw_detections(result)
+
+                    annotated_frame = cv2.cvtColor(
+                        annotated_frame,
+                        cv2.COLOR_RGB2BGR
                     )
 
                     out.write(annotated_frame)
@@ -386,3 +434,4 @@ else:
 
                 if output_path and os.path.exists(output_path):
                     os.remove(output_path)
+
