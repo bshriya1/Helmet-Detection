@@ -81,9 +81,9 @@ def load_model():
 
 model = load_model()
 
-# Correct only the displayed class names.
-# Make sure these IDs match your model's class order.
-model.names = {
+# Correct class names for bounding-box labels.
+# Assumes class IDs: 0 = Helmet, 1 = No Helmet, 2 = License Plate.
+model.model.names = {
     0: "Helmet",
     1: "No Helmet",
     2: "License Plate"
@@ -182,7 +182,7 @@ if choice == "🖼️ Image":
 
                 counts = count_objects(result)
 
-                # Original bounding-box appearance preserved
+                # Original Ultralytics bounding-box appearance
                 annotated = result.plot(
                     font_size=0.4,
                     line_width=2
@@ -340,7 +340,7 @@ else:
                         for name in counts:
                             counts[name] += frame_counts[name]
 
-                        # Original bounding-box appearance preserved
+                        # Original Ultralytics bounding-box appearance
                         annotated_frame = result.plot(
                             font_size=0.4,
                             line_width=2
